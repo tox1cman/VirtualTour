@@ -1,0 +1,195 @@
+@page "/planner"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+@inject NavigationManager Nav
+
+<PageTitle>Планировщик</PageTitle>
+
+<h1>Новый тур</h1>
+
+@if (places is null || guides is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Название</label>
+        <input class="form-control" @bind="title" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Описание</label>
+        <textarea class="form-control" rows="2" @bind="description"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Гид</label>
+        <select class="form-select" @bind="guideId">
+            <option value="0">— выберите гида —</option>
+            @foreach (var g in guides)
+            {
+                <option value="@g.Id">@g.FullName</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Тип тура</label>
+        <select class="form-select" @bind="kind" @bind:after="ResetExtra">
+            <option value="@TourKind.Standard">Обычный</option>
+            <option value="@TourKind.Audio">Аудиотур</option>
+            <option value="@TourKind.Themed">Тематический</option>
+        </select>
+    </div>
+
+    @if (kind == TourKind.Audio)
+    {
+        <div class="mb-3">
+            <label class="form-label">Язык аудиогида</label>
+            <input class="form-control" placeholder="Русский" @bind="extra" />
+        </div>
+    }
+    else if (kind == TourKind.Themed)
+    {
+        <div class="mb-3">
+            <label class="form-label">Тема тура</label>
+            <input class="form-control" placeholder="Например: архитектура" @bind="extra" />
+        </div>
+    }
+
+    <h4>Добавить место</h4>
+    <div class="input-group mb-3">
+        <select class="form-select" @bind="selectedPlaceId">
+            <option value="0">— выберите место —</option>
+            @foreach (var p in places)
+            {
+                <option value="@p.Id">@p.Name</option>
+            }
+        </select>
+        <button class="btn btn-outline-primary" @onclick="AddStop">Добавить</button>
+    </div>
+
+    <h4>Маршрут</h4>
+    @if (stops.Count == 0)
+    {
+        <p class="text-muted">Добавьте хотя бы две остановки.</p>
+    }
+    else
+    {
+        <ol class="list-group list-group-numbered mb-3">
+            @for (int i = 0; i < stops.Count; i++)
+            {
+                var index = i;
+                var stop = stops[i];
+                <li class="list-group-item d-flex align-items-center gap-2">
+                    <span class="flex-grow-1">@stop.Place.Name</span>
+                    <input type="number" class="form-control" style="width:90px" min="5" @bind="stop.Minutes" />
+                    <span>мин</span>
+                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == 0)"
+                            @onclick="() => MoveUp(index)">↑</button>
+                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == stops.Count - 1)"
+                            @onclick="() => MoveDown(index)">↓</button>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(index)">✕</button>
+                </li>
+            }
+        </ol>
+
+        <p>Всего: @stops.Sum(s => s.Minutes) мин, @GetDistanceKm().ToString("0.0") км (по прямой)</p>
+
+        <MapView @key="mapVersion" Points="GetMapPoints()" />
+    }
+
+    @if (error is not null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+
+    <button class="btn btn-primary" @onclick="Save">Сохранить тур</button>
+}
+
+@code {
+    private class PlannedStop
+    {
+        public Place Place { get; set; } = null!;
+        public int Minutes { get; set; } = 60;
+    }
+
+    private List<Place>? places;
+    private List<Guide>? guides;
+    private readonly List<PlannedStop> stops = new();
+
+    private string title = "";
+    private string description = "";
+    private int guideId;
+    private int selectedPlaceId;
+    private int mapVersion;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        places = await TourService.GetPlacesAsync();
+        guides = await TourService.GetGuidesAsync();
+    }
+
+    private List<MapPoint> GetMapPoints() =>
+        stops.Select(s => new MapPoint(s.Place.Name, s.Place.Latitude, s.Place.Longitude)).ToList();
+
+    private void AddStop()
+    {
+        if (selectedPlaceId == 0 || places is null) return;
+        var place = places.First(p => p.Id == selectedPlaceId);
+        stops.Add(new PlannedStop { Place = place });
+        selectedPlaceId = 0;
+        mapVersion++;
+    }
+
+    private void MoveUp(int index)
+    {
+        (stops[index - 1], stops[index]) = (stops[index], stops[index - 1]);
+        mapVersion++;
+    }
+
+    private void MoveDown(int index)
+    {
+        (stops[index + 1], stops[index]) = (stops[index], stops[index + 1]);
+        mapVersion++;
+    }
+
+    private void Remove(int index)
+    {
+        stops.RemoveAt(index);
+        mapVersion++;
+    }
+
+    private async Task Save()
+    {
+        error = null;
+
+        if (string.IsNullOrWhiteSpace(title)) { error = "Введите название тура."; return; }
+        if (guideId == 0) { error = "Выберите гида."; return; }
+        if (stops.Count < 2) { error = "Нужно минимум две остановки."; return; }
+        if (stops.Any(s => s.Minutes <= 0)) { error = "Время остановки должно быть больше нуля."; return; }
+
+        var id = await TourService.CreateTourAsync(
+            kind, title.Trim(), description.Trim(), guideId, extra.Trim(),
+            stops.Select(s => (s.Place.Id, s.Minutes)).ToList());
+
+        Nav.NavigateTo($"tours/{id}");
+    }
+
+    private TourKind kind = TourKind.Standard;
+    private string extra = "";
+
+    private void ResetExtra() => extra = "";
+    private double GetDistanceKm()
+    {
+        double total = 0;
+        for (int i = 1; i < stops.Count; i++)
+        {
+            total += stops[i - 1].Place.DistanceTo(stops[i].Place);
+        }
+        return total;
+    }
+}

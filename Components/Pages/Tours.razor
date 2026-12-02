@@ -1,0 +1,45 @@
+@page "/tours"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>Туры</PageTitle>
+
+<h1>Туры</h1>
+
+@if (tours is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var t in tours)
+        {
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 tour-card">
+                    <div class="card-body">
+                        <h5 class="card-title">@t.Title</h5>
+                        <p class="card-text">@t.Description</p>
+                        <p class="text-muted">
+                            @t.TypeName, @t.CalculatePrice().ToString("N0") ₽<br />
+                            Гид: @t.Guide?.FullName<br />
+                            Остановок: @t.Stops.Count, @t.TotalDurationMinutes мин, @t.TotalDistanceKm.ToString("0.0") км<br />
+                            Рейтинг: @(t.Reviews.Count == 0 ? "нет отзывов" : t.AverageRating.ToString("0.0"))
+                        </p>
+                        <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Tour>? tours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tours = await TourService.GetToursAsync();
+    }
+}

@@ -1,0 +1,42 @@
+@using VirtualTour.Models
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div id="@mapId" style="height:@(Height)px; width:100%;" class="border rounded mb-3"></div>
+
+@code {
+    [Parameter] public List<MapPoint> Points { get; set; } = new();
+    [Parameter] public int Height { get; set; } = 400;
+
+    private readonly string mapId = "map-" + Guid.NewGuid().ToString("N");
+
+protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+    if (firstRender)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tourMap.init", mapId, Points);
+        }
+        catch (JSDisconnectedException)
+        {
+            // соединение с браузером закрыто, карту строить не нужно
+        }
+        catch (JSException)
+        {
+            // ошибка в JavaScript (например, не загрузился Leaflet)
+        }
+    }
+}
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("tourMap.dispose", mapId);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

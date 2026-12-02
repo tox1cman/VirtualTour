@@ -1,0 +1,60 @@
+@using VirtualTour.Data
+@inject IReviewService ReviewService
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h5 class="card-title">Оставить отзыв</h5>
+
+        <div class="mb-2">
+            <input class="form-control" placeholder="Ваше имя" maxlength="50" @bind="author" />
+        </div>
+
+        <div class="mb-2">
+            <select class="form-select" @bind="rating">
+                <option value="5">5 — отлично</option>
+                <option value="4">4 — хорошо</option>
+                <option value="3">3 — нормально</option>
+                <option value="2">2 — плохо</option>
+                <option value="1">1 — ужасно</option>
+            </select>
+        </div>
+
+        <div class="mb-2">
+            <textarea class="form-control" rows="3" maxlength="1000" placeholder="Ваш отзыв" @bind="text"></textarea>
+        </div>
+
+        @if (error is not null)
+        {
+            <div class="alert alert-danger py-2">@error</div>
+        }
+
+        <button class="btn btn-primary" @onclick="Submit">Отправить</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int TourId { get; set; }
+    [Parameter] public EventCallback OnAdded { get; set; }
+
+    private string author = "";
+    private string text = "";
+    private int rating = 5;
+    private string? error;
+
+    private async Task Submit()
+    {
+        error = null;
+        try
+        {
+            await ReviewService.AddReviewAsync(TourId, author, rating, text);
+            author = "";
+            text = "";
+            rating = 5;
+            await OnAdded.InvokeAsync();
+        }
+        catch (ArgumentException ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

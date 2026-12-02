@@ -1,0 +1,55 @@
+﻿@page "/"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>Виртуальный тур</PageTitle>
+
+<div class="hero rounded p-5 mb-4 text-white">
+    <h1 class="display-5 fw-bold">Виртуальный тур</h1>
+    <p class="lead">Открывайте интересные места, создавайте свои маршруты и делитесь впечатлениями.</p>
+    <a href="tours" class="btn btn-light btn-lg me-2">Смотреть туры</a>
+    <a href="planner" class="btn btn-outline-light btn-lg">Создать тур</a>
+</div>
+
+<h3 class="mb-3">Лучшие туры</h3>
+
+@if (tours is null)
+{
+    <p>Загрузка...</p>
+}
+else if (tours.Count == 0)
+{
+    <p class="text-muted">Туров пока нет. Создайте первый в планировщике.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var t in tours)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 tour-card">
+                    <div class="card-body">
+                        <h5 class="card-title">@t.Title</h5>
+                        <p class="card-text">@t.Description</p>
+                        <p class="text-muted mb-3">
+                            ⭐ @(t.Reviews.Count == 0 ? "нет отзывов" : t.AverageRating.ToString("0.0"))
+                            · @t.Stops.Count остановок
+                        </p>
+                        <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Tour>? tours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await TourService.GetToursAsync();
+        tours = all.OrderByDescending(t => t.AverageRating).Take(3).ToList();
+    }
+}

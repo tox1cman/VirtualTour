@@ -1,0 +1,89 @@
+@page "/tours/{Id:int}"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>@(tour?.Title ?? "Тур")</PageTitle>
+
+@if (!loaded)
+{
+    <p>Загрузка...</p>
+}
+else if (tour is null)
+{
+    <p>Тур не найден.</p>
+    <a href="tours">← К списку туров</a>
+}
+else
+{
+    <h1>@tour.Title</h1>
+    <p>@tour.Description</p>
+    <p>Гид: <b>@tour.Guide?.FullName</b> (@tour.Guide?.Languages)</p>
+    <p>Рейтинг: @(tour.Reviews.Count == 0 ? "нет отзывов" : $"{tour.AverageRating:0.0} из 5 ({tour.Reviews.Count})")</p>
+    <p>
+        Тип: <b>@tour.TypeName</b>, цена: <b>@tour.CalculatePrice().ToString("N0") ₽</b>
+        @if (!string.IsNullOrEmpty(tour.ExtraInfo))
+        {
+            <br />
+            @tour.ExtraInfo
+        }
+    </p>
+    <p>Длина маршрута: <b>@tour.TotalDistanceKm.ToString("0.0") км</b> (по прямой между остановками)</p>
+
+    <h3>Маршрут</h3>
+    <MapView @key="tour.Id" Points="mapPoints" />
+    <ol>
+        @foreach (var s in tour.Stops)
+        {
+            <li>
+                <b>@s.Place?.Name</b>, @s.DurationMinutes мин<br />
+                @s.Place?.Description
+            </li>
+        }
+    </ol>
+
+    <h3>Отзывы</h3>
+    @if (!tour.Reviews.Any())
+    {
+        <p>Пока нет отзывов.</p>
+    }
+    else
+    {
+        foreach (var r in tour.Reviews.OrderByDescending(x => x.CreatedAt))
+        {
+            <div class="border rounded p-2 mb-2">
+                <b>@r.AuthorName</b>, оценка: @r.Rating из 5
+                <span class="text-muted">(@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy"))</span><br />
+                @r.Text
+            </div>
+        }
+    }
+    
+
+    <ReviewForm TourId="tour.Id" OnAdded="ReloadTourAsync" />
+
+    <a href="tours">← К списку туров</a>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Tour? tour;
+    private bool loaded;
+    private List<MapPoint> mapPoints = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        tour = await TourService.GetTourAsync(Id);
+        mapPoints = tour?.Stops
+            .Where(s => s.Place != null)
+            .Select(s => new MapPoint(s.Place!.Name, s.Place.Latitude, s.Place.Longitude))
+            .ToList() ?? new();
+        loaded = true;
+    }
+
+    private async Task ReloadTourAsync()
+    {
+        tour = await TourService.GetTourAsync(Id);
+    }
+}
