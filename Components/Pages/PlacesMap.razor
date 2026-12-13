@@ -1,0 +1,95 @@
+@page "/map"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Карта</PageTitle>
+
+<h1>Карта мест</h1>
+
+@if (places is null || tours is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="mb-2 d-flex flex-wrap gap-3 align-items-center">
+        <select class="form-select w-auto" @bind="categoryFilter" @bind:after="RefreshMapAsync">
+            <option value="">Все категории</option>
+            @foreach (var c in Enum.GetValues<PlaceCategory>())
+            {
+                <option value="@c">@c.ToEmoji() @c.ToDisplayName()</option>
+            }
+        </select>
+        <span class="text-muted">Мест на карте: @Visible.Count</span>
+    </div>
+
+    <div id="@mapId" style="height:70vh; width:100%;" class="border rounded"></div>
+}
+
+@code {
+    private List<Place>? places;
+    private List<Tour>? tours;
+    private string categoryFilter = "";
+    private bool mapInitialized;
+    private readonly string mapId = "places-map-" + Guid.NewGuid().ToString("N");
+
+    protected override async Task OnInitializedAsync()
+    {
+        places = await TourService.GetPlacesAsync();
+        tours = await TourService.GetToursAsync();
+    }
+
+    private List<PlaceMarker> Visible =>
+        (places ?? new List<Place>())
+            .Where(p => string.IsNullOrEmpty(categoryFilter) || p.Category.ToString() == categoryFilter)
+            .Select(p => new PlaceMarker(
+                p.Name,
+                p.Description,
+                p.Category.ToDisplayName(),
+                p.Category.ToEmoji(),
+                p.Latitude,
+                p.Longitude,
+                p.ImageUrl,
+                (tours ?? new List<Tour>())
+                    .Where(t => t.Stops.Any(s => s.PlaceId == p.Id))
+                    .Select(t => new TourLink(t.Id, t.Title))
+                    .ToList()))
+            .ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (places is not null && tours is not null && !mapInitialized)
+        {
+            mapInitialized = true;
+            await RefreshMapAsync();
+        }
+    }
+
+    private async Task RefreshMapAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("placesMap.init", mapId, Visible);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("placesMap.dispose", mapId);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}

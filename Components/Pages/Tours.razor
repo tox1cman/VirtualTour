@@ -68,7 +68,15 @@ else
                                 @t.TypeName, @t.CalculatePrice().ToString("N0") ₽<br />
                                 Гид: @t.Guide?.FullName<br />
                                 Остановок: @t.Stops.Count, @t.TotalDurationMinutes мин, @t.TotalDistanceKm.ToString("0.0") км<br />
-                                Рейтинг: @(t.Reviews.Count == 0 ? "нет отзывов" : t.AverageRating.ToString("0.0"))
+                                @if (t.Reviews.Count == 0)
+                                {
+                                    <span>Рейтинг: нет отзывов</span>
+                                }
+                                else
+                                {
+                                    <StarRating Value="t.AverageRating" />
+                                    <span>@t.AverageRating.ToString("0.0") (@t.Reviews.Count)</span>
+                                }
                             </p>
                             <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
                             <a href="tours/@t.Id/walk" class="btn btn-success ms-2">▶ Пройти</a>

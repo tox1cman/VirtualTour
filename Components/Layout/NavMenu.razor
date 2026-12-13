@@ -1,4 +1,5 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@inject IJSRuntime JS
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">🌍 Виртуальный тур</a>
     </div>
@@ -24,6 +25,11 @@
             </NavLink>
         </div>
         <div class="nav-item px-3">
+            <NavLink class="nav-link" href="map">
+                <span class="nav-icon">📌</span>Карта
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
             <NavLink class="nav-link" href="guides">
                 <span class="nav-icon">🧭</span>Гиды
             </NavLink>
@@ -33,5 +39,47 @@
                 ✏️ Планировщик
             </NavLink>
         </div>
+        <div class="nav-item px-3">
+            <button class="nav-link" @onclick="ToggleTheme">
+                <span class="nav-icon">@(isDark ? "☀️" : "🌙")</span>@(isDark ? "Светлая тема" : "Тёмная тема")
+            </button>
+        </div>
     </nav>
 </div>
+
+@code {
+    private bool isDark;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                isDark = await JS.InvokeAsync<string>("themeHelper.get") == "dark";
+                StateHasChanged();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
+    private async Task ToggleTheme()
+    {
+        isDark = !isDark;
+        try
+        {
+            await JS.InvokeVoidAsync("themeHelper.set", isDark ? "dark" : "light");
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (JSException)
+        {
+        }
+    }
+}
