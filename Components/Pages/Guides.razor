@@ -1,0 +1,66 @@
+@page "/guides"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>Гиды</PageTitle>
+
+<h1>Гиды</h1>
+
+@if (guides is null || tours is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var g in guides)
+        {
+            var guideTours = tours.Where(t => t.GuideId == g.Id).ToList();
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 tour-card">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="avatar">@Initials(g.FullName)</div>
+                            <div>
+                                <h5 class="mb-0">@g.FullName</h5>
+                                <small class="text-muted">🗣 @g.Languages</small>
+                            </div>
+                        </div>
+
+                        <p>@g.Bio</p>
+
+                        <p class="mb-1"><b>Туры (@guideTours.Count):</b></p>
+                        @if (guideTours.Count == 0)
+                        {
+                            <span class="text-muted">Пока нет туров</span>
+                        }
+                        else
+                        {
+                            @foreach (var t in guideTours)
+                            {
+                                <a href="tours/@t.Id" class="d-block">@t.Title</a>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Guide>? guides;
+    private List<Tour>? tours;
+
+    protected override async Task OnInitializedAsync()
+    {
+        guides = await TourService.GetGuidesAsync();
+        tours = await TourService.GetToursAsync();
+    }
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                          .Take(2)
+                          .Select(w => char.ToUpper(w[0])));
+}

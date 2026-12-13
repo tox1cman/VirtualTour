@@ -1,0 +1,84 @@
+@page "/places"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>Места</PageTitle>
+
+<h1>Места</h1>
+
+@if (places is null || tours is null)
+{
+    <p>Загрузка...</p>
+}
+else
+{
+    <div class="mb-3">
+        <select class="form-select w-auto" @bind="categoryFilter">
+            <option value="">Все категории</option>
+            @foreach (var c in Enum.GetValues<PlaceCategory>())
+            {
+                <option value="@c">@CategoryName(c)</option>
+            }
+        </select>
+    </div>
+
+    <div class="row">
+        @foreach (var p in Filtered)
+        {
+            var inTours = ToursWith(p);
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card h-100 tour-card">
+                    <CoverImage Url="@p.ImageUrl" Alt="@p.Name" Height="180" CssClass="card-img-top" />
+                    <div class="card-body">
+                        <span class="badge bg-secondary mb-2">@CategoryName(p.Category)</span>
+                        <h5 class="card-title">@p.Name</h5>
+                        <p class="card-text">@p.Description</p>
+
+                        @if (inTours.Count == 0)
+                        {
+                            <p class="text-muted mb-0">Пока не входит ни в один тур</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-1">Входит в туры:</p>
+                            @foreach (var t in inTours)
+                            {
+                                <a href="tours/@t.Id" class="badge text-bg-primary text-decoration-none me-1">@t.Title</a>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Place>? places;
+    private List<Tour>? tours;
+    private string categoryFilter = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        places = await TourService.GetPlacesAsync();
+        tours = await TourService.GetToursAsync();
+    }
+
+    private IEnumerable<Place> Filtered =>
+        (places ?? new List<Place>())
+            .Where(p => string.IsNullOrEmpty(categoryFilter) || p.Category.ToString() == categoryFilter);
+
+    private List<Tour> ToursWith(Place p) =>
+        tours!.Where(t => t.Stops.Any(s => s.PlaceId == p.Id)).ToList();
+
+    private static string CategoryName(PlaceCategory c) => c switch
+    {
+        PlaceCategory.Museum => "Музей",
+        PlaceCategory.Park => "Парк",
+        PlaceCategory.Architecture => "Архитектура",
+        PlaceCategory.Nature => "Природа",
+        PlaceCategory.Restaurant => "Ресторан",
+        _ => "Другое"
+    };
+}

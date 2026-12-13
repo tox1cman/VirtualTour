@@ -1,0 +1,14 @@
+<span class="text-warning" title="@Value.ToString("0.0")">@Stars</span>
+
+@code {
+    [Parameter] public double Value { get; set; }
+
+    private string Stars
+    {
+        get
+        {
+            int full = Math.Clamp((int)Math.Round(Value), 0, 5);
+            return new string('★', full) + new string('☆', 5 - full);
+        }
+    }
+}

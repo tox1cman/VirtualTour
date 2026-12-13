@@ -22,7 +22,17 @@ else
     <CoverImage Url="@tour.CoverImageUrl" Alt="@tour.Title" Height="260" CssClass="rounded mb-3" />
     <p>@tour.Description</p>
     <p>Гид: <b>@tour.Guide?.FullName</b> (@tour.Guide?.Languages)</p>
-    <p>Рейтинг: @(tour.Reviews.Count == 0 ? "нет отзывов" : $"{tour.AverageRating:0.0} из 5 ({tour.Reviews.Count})")</p>
+    <p>
+        @if (tour.Reviews.Count == 0)
+        {
+            <span>Рейтинг: нет отзывов</span>
+        }
+        else
+        {
+            <StarRating Value="tour.AverageRating" />
+            <span>@tour.AverageRating.ToString("0.0") из 5 (@tour.Reviews.Count)</span>
+        }
+    </p>
     <p>
         Тип: <b>@tour.TypeName</b>, цена: <b>@tour.CalculatePrice().ToString("N0") ₽</b>
         @if (!string.IsNullOrEmpty(tour.ExtraInfo))
@@ -72,7 +82,7 @@ else
         foreach (var r in tour.Reviews.OrderByDescending(x => x.CreatedAt))
         {
             <div class="border rounded p-2 mb-2">
-                <b>@r.AuthorName</b>, оценка: @r.Rating из 5
+                <b>@r.AuthorName</b> <StarRating Value="r.Rating" />
                 <span class="text-muted">(@r.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy"))</span><br />
                 @r.Text
             </div>
