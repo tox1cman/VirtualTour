@@ -33,6 +33,17 @@ else
     </p>
     <p>Длина маршрута: <b>@tour.TotalDistanceKm.ToString("0.0") км</b> (по прямой между остановками)</p>
     <a href="tours/@tour.Id/walk" class="btn btn-success mb-3">▶ Пройти тур</a>
+    <a href="planner/@tour.Id" class="btn btn-outline-primary mb-3 ms-2">✏️ Редактировать</a>
+    @if (!confirmDelete)
+    {
+        <button class="btn btn-outline-danger mb-3 ms-2" @onclick="() => confirmDelete = true">🗑 Удалить</button>
+    }
+    else
+    {
+        <span class="ms-2">Удалить тур вместе с отзывами?</span>
+        <button class="btn btn-danger btn-sm ms-2 mb-3" @onclick="DeleteTour">Да, удалить</button>
+        <button class="btn btn-secondary btn-sm ms-1 mb-3" @onclick="() => confirmDelete = false">Отмена</button>
+    }
 
     <h3>Маршрут</h3>
     <MapView @key="tour.Id" Points="mapPoints" />
@@ -83,6 +94,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        confirmDelete = false;
         scrolled = false;
         tour = await TourService.GetTourAsync(Id);
         mapPoints = tour?.Stops
@@ -116,5 +128,12 @@ else
             {
             }
         }
+    }
+    private bool confirmDelete;
+
+    private async Task DeleteTour()
+    {
+        await TourService.DeleteTourAsync(Id);
+        Nav.NavigateTo("tours");
     }
 }

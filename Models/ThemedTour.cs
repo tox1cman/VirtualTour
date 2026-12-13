@@ -10,4 +10,10 @@ public class ThemedTour : Tour
     public override decimal CalculatePrice() => Math.Round(base.CalculatePrice() * 1.2m, 0);
 
     public override string ExtraInfo => $"Тема: {Theme}";
+    public override TourKind Variant => TourKind.Themed;
+
+    public override string ExtraValue => Theme;
+
+    public override void SetExtra(string? extra) =>
+        Theme = string.IsNullOrWhiteSpace(extra) ? "Без темы" : extra.Trim();
 }

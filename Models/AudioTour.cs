@@ -10,4 +10,10 @@ public class AudioTour : Tour
     public override decimal CalculatePrice() => base.CalculatePrice() + 300m;
 
     public override string ExtraInfo => $"Язык аудиогида: {AudioLanguage}";
+    public override TourKind Variant => TourKind.Audio;
+
+    public override string ExtraValue => AudioLanguage;
+
+    public override void SetExtra(string? extra) =>
+        AudioLanguage = string.IsNullOrWhiteSpace(extra) ? "Русский" : extra.Trim();
 }

@@ -67,4 +67,45 @@ public class TourService : ITourService
         await db.SaveChangesAsync();
         return tour.Id;
     }
+    public async Task UpdateTourAsync(
+        int id, string title, string description, int guideId, string? extra,
+        List<(int PlaceId, int Minutes)> stops)
+    {
+        using var db = await _factory.CreateDbContextAsync();
+    
+        var tour = await db.Tours
+            .Include(t => t.Stops)
+            .FirstOrDefaultAsync(t => t.Id == id)
+            ?? throw new ArgumentException("Тур не найден.");
+    
+        tour.Title = title;
+        tour.Description = description;
+        tour.GuideId = guideId;
+        tour.SetExtra(extra);
+
+        // Остановки заменяются целиком
+        db.TourStops.RemoveRange(tour.Stops);
+        tour.Stops.Clear();
+        foreach (var s in stops)
+        {
+            tour.AddStop(s.PlaceId, s.Minutes);
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    public async Task DeleteTourAsync(int id)
+    {
+        using var db = await _factory.CreateDbContextAsync();
+    
+        var tour = await db.Tours
+            .Include(t => t.Stops)
+            .Include(t => t.Reviews)
+            .FirstOrDefaultAsync(t => t.Id == id);
+
+        if (tour is null) return;
+
+        db.Tours.Remove(tour);
+        await db.SaveChangesAsync();
+    }
 }

@@ -58,6 +58,15 @@ public abstract class Tour
 
     // Дополнительная информация о туре (по умолчанию её нет)
     public virtual string ExtraInfo => "";
+    // Вид тура (нужен, например, чтобы страница редактирования знала тип)
+    public abstract TourKind Variant { get; }
+
+    // Значение дополнительного поля: язык аудиогида или тема
+    public virtual string ExtraValue => "";
+
+    // Изменение дополнительного поля у конкретного вида тура
+    public virtual void SetExtra(string? extra) { }
+    
     public void AddStop(int placeId, int minutes)
     {
         if (minutes <= 0)

@@ -1,16 +1,21 @@
-@page "/planner"
+@page "/planner/{Id:int?}"
 @using VirtualTour.Data
 @using VirtualTour.Models
 @inject ITourService TourService
 @inject NavigationManager Nav
 
-<PageTitle>Планировщик</PageTitle>
+<PageTitle>@(IsEdit ? "Редактирование тура" : "Планировщик")</PageTitle>
 
-<h1>Новый тур</h1>
+<h1>@(IsEdit ? "Редактирование тура" : "Новый тур")</h1>
 
-@if (places is null || guides is null)
+@if (!loaded)
 {
     <p>Загрузка...</p>
+}
+else if (notFound)
+{
+    <p>Тур не найден.</p>
+    <a href="tours">← К списку туров</a>
 }
 else
 {
@@ -28,7 +33,7 @@ else
         <label class="form-label">Гид</label>
         <select class="form-select" @bind="guideId">
             <option value="0">— выберите гида —</option>
-            @foreach (var g in guides)
+            @foreach (var g in guides!)
             {
                 <option value="@g.Id">@g.FullName</option>
             }
@@ -37,11 +42,15 @@ else
 
     <div class="mb-3">
         <label class="form-label">Тип тура</label>
-        <select class="form-select" @bind="kind" @bind:after="ResetExtra">
+        <select class="form-select" disabled="@IsEdit" @bind="kind" @bind:after="ResetExtra">
             <option value="@TourKind.Standard">Обычный</option>
             <option value="@TourKind.Audio">Аудиотур</option>
             <option value="@TourKind.Themed">Тематический</option>
         </select>
+        @if (IsEdit)
+        {
+            <div class="form-text">Тип существующего тура изменить нельзя.</div>
+        }
     </div>
 
     @if (kind == TourKind.Audio)
@@ -63,7 +72,7 @@ else
     <div class="input-group mb-3">
         <select class="form-select" @bind="selectedPlaceId">
             <option value="0">— выберите место —</option>
-            @foreach (var p in places)
+            @foreach (var p in places!)
             {
                 <option value="@p.Id">@p.Name</option>
             }
@@ -87,10 +96,8 @@ else
                     <span class="flex-grow-1">@stop.Place.Name</span>
                     <input type="number" class="form-control" style="width:90px" min="5" @bind="stop.Minutes" />
                     <span>мин</span>
-                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == 0)"
-                            @onclick="() => MoveUp(index)">↑</button>
-                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == stops.Count - 1)"
-                            @onclick="() => MoveDown(index)">↓</button>
+                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == 0)" @onclick="() => MoveUp(index)">↑</button>
+                    <button class="btn btn-sm btn-outline-secondary" disabled="@(index == stops.Count - 1)" @onclick="() => MoveDown(index)">↓</button>
                     <button class="btn btn-sm btn-outline-danger" @onclick="() => Remove(index)">✕</button>
                 </li>
             }
@@ -106,10 +113,18 @@ else
         <div class="alert alert-danger">@error</div>
     }
 
-    <button class="btn btn-primary" @onclick="Save">Сохранить тур</button>
+    <button class="btn btn-primary" @onclick="Save">@(IsEdit ? "Сохранить изменения" : "Сохранить тур")</button>
+    @if (IsEdit)
+    {
+        <a href="tours/@Id" class="btn btn-outline-secondary ms-2">Отмена</a>
+    }
 }
 
 @code {
+    [Parameter] public int? Id { get; set; }
+
+    private bool IsEdit => Id.HasValue;
+
     private class PlannedStop
     {
         public Place Place { get; set; } = null!;
@@ -126,15 +141,69 @@ else
     private int selectedPlaceId;
     private int mapVersion;
     private string? error;
+    private TourKind kind = TourKind.Standard;
+    private string extra = "";
+    private bool loaded;
+    private bool notFound;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        places = await TourService.GetPlacesAsync();
-        guides = await TourService.GetGuidesAsync();
+        places ??= await TourService.GetPlacesAsync();
+        guides ??= await TourService.GetGuidesAsync();
+
+        // Сброс формы (важно при переходе между режимами)
+        stops.Clear();
+        title = "";
+        description = "";
+        guideId = 0;
+        kind = TourKind.Standard;
+        extra = "";
+        error = null;
+        notFound = false;
+        mapVersion++;
+
+        if (Id is int editId)
+        {
+            var tour = await TourService.GetTourAsync(editId);
+            if (tour is null)
+            {
+                notFound = true;
+            }
+            else
+            {
+                title = tour.Title;
+                description = tour.Description;
+                guideId = tour.GuideId;
+                kind = tour.Variant;
+                extra = tour.ExtraValue;
+
+                foreach (var s in tour.Stops)
+                {
+                    if (s.Place is not null)
+                    {
+                        stops.Add(new PlannedStop { Place = s.Place, Minutes = s.DurationMinutes });
+                    }
+                }
+            }
+        }
+
+        loaded = true;
     }
+
+    private void ResetExtra() => extra = "";
 
     private List<MapPoint> GetMapPoints() =>
         stops.Select(s => new MapPoint(s.Place.Name, s.Place.Latitude, s.Place.Longitude)).ToList();
+
+    private double GetDistanceKm()
+    {
+        double total = 0;
+        for (int i = 1; i < stops.Count; i++)
+        {
+            total += stops[i - 1].Place.DistanceTo(stops[i].Place);
+        }
+        return total;
+    }
 
     private void AddStop()
     {
@@ -172,24 +241,19 @@ else
         if (stops.Count < 2) { error = "Нужно минимум две остановки."; return; }
         if (stops.Any(s => s.Minutes <= 0)) { error = "Время остановки должно быть больше нуля."; return; }
 
-        var id = await TourService.CreateTourAsync(
-            kind, title.Trim(), description.Trim(), guideId, extra.Trim(),
-            stops.Select(s => (s.Place.Id, s.Minutes)).ToList());
+        var stopData = stops.Select(s => (s.Place.Id, s.Minutes)).ToList();
 
-        Nav.NavigateTo($"tours/{id}");
-    }
-
-    private TourKind kind = TourKind.Standard;
-    private string extra = "";
-
-    private void ResetExtra() => extra = "";
-    private double GetDistanceKm()
-    {
-        double total = 0;
-        for (int i = 1; i < stops.Count; i++)
+        if (Id is int editId)
         {
-            total += stops[i - 1].Place.DistanceTo(stops[i].Place);
+            await TourService.UpdateTourAsync(
+                editId, title.Trim(), description.Trim(), guideId, extra.Trim(), stopData);
+            Nav.NavigateTo($"tours/{editId}");
         }
-        return total;
+        else
+        {
+            var newId = await TourService.CreateTourAsync(
+                kind, title.Trim(), description.Trim(), guideId, extra.Trim(), stopData);
+            Nav.NavigateTo($"tours/{newId}");
+        }
     }
 }
