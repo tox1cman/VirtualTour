@@ -2,6 +2,8 @@
 @using VirtualTour.Data
 @using VirtualTour.Models
 @inject ITourService TourService
+@inject IJSRuntime JS
+@inject NavigationManager Nav
 
 <PageTitle>@(tour?.Title ?? "Тур")</PageTitle>
 
@@ -17,6 +19,7 @@ else if (tour is null)
 else
 {
     <h1>@tour.Title</h1>
+    <CoverImage Url="@tour.CoverImageUrl" Alt="@tour.Title" Height="260" CssClass="rounded mb-3" />
     <p>@tour.Description</p>
     <p>Гид: <b>@tour.Guide?.FullName</b> (@tour.Guide?.Languages)</p>
     <p>Рейтинг: @(tour.Reviews.Count == 0 ? "нет отзывов" : $"{tour.AverageRating:0.0} из 5 ({tour.Reviews.Count})")</p>
@@ -29,20 +32,26 @@ else
         }
     </p>
     <p>Длина маршрута: <b>@tour.TotalDistanceKm.ToString("0.0") км</b> (по прямой между остановками)</p>
+    <a href="tours/@tour.Id/walk" class="btn btn-success mb-3">▶ Пройти тур</a>
 
     <h3>Маршрут</h3>
     <MapView @key="tour.Id" Points="mapPoints" />
-    <ol>
-        @foreach (var s in tour.Stops)
-        {
-            <li>
-                <b>@s.Place?.Name</b>, @s.DurationMinutes мин<br />
+    <div class="list-group mb-3">
+    @foreach (var s in tour.Stops)
+    {
+        <div class="list-group-item d-flex gap-3">
+            <div style="width:120px; flex-shrink:0;">
+                <CoverImage Url="@s.Place?.ImageUrl" Alt="@s.Place?.Name" Height="80" CssClass="rounded" />
+            </div>
+            <div>
+                <b>@s.Order. @s.Place?.Name</b>, @s.DurationMinutes мин<br />
                 @s.Place?.Description
-            </li>
-        }
-    </ol>
+            </div>
+        </div>
+    }
+    </div>
 
-    <h3>Отзывы</h3>
+    <h3 id="reviews">Отзывы</h3>
     @if (!tour.Reviews.Any())
     {
         <p>Пока нет отзывов.</p>
@@ -74,6 +83,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        scrolled = false;
         tour = await TourService.GetTourAsync(Id);
         mapPoints = tour?.Stops
             .Where(s => s.Place != null)
@@ -85,5 +95,26 @@ else
     private async Task ReloadTourAsync()
     {
         tour = await TourService.GetTourAsync(Id);
+    }
+
+    private bool scrolled;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (loaded && tour is not null && !scrolled
+            && new Uri(Nav.Uri).Fragment == "#reviews")
+        {
+            scrolled = true;
+            try
+            {
+                await JS.InvokeVoidAsync("scrollToElement", "reviews");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+        }
     }
 }

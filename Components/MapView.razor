@@ -7,27 +7,33 @@
 @code {
     [Parameter] public List<MapPoint> Points { get; set; } = new();
     [Parameter] public int Height { get; set; } = 400;
+    [Parameter] public int? ActiveIndex { get; set; }
 
     private readonly string mapId = "map-" + Guid.NewGuid().ToString("N");
+    private int? shownIndex;
 
-protected override async Task OnAfterRenderAsync(bool firstRender)
-{
-    if (firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         try
         {
-            await JS.InvokeVoidAsync("tourMap.init", mapId, Points);
+            if (firstRender)
+            {
+                await JS.InvokeVoidAsync("tourMap.init", mapId, Points);
+            }
+
+            if (ActiveIndex is int index && index != shownIndex)
+            {
+                shownIndex = index;
+                await JS.InvokeVoidAsync("tourMap.focusStop", mapId, index);
+            }
         }
         catch (JSDisconnectedException)
         {
-            // соединение с браузером закрыто, карту строить не нужно
         }
         catch (JSException)
         {
-            // ошибка в JavaScript (например, не загрузился Leaflet)
         }
     }
-}
 
     public async ValueTask DisposeAsync()
     {

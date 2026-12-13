@@ -40,3 +40,10 @@ dotnet run
 - **Абстракция:** абстрактный класс `Tour`, интерфейсы `ITourService` и `IReviewService`
 - **Инкапсуляция:** валидация в конструкторе `Review`, методы `Tour.AddStop` и `Tour.AddReview`, проверка координат в `Place`
 - **Паттерны:** фабрика (`TourFactory`), внедрение зависимостей
+
+## Источники фотографий
+Фотографии взяты с Wikimedia Commons:
+- Красная площадь: By W. Bulach - Own work, CC BY-SA 4.0
+- Третьяковская галерея: By Vkostin, CC BY-SA 3.0
+- Парк Горького: A.Savin, FAL, via Wikimedia Commons
+- Воробьёвы горы: Алексей Павлов, CC BY-SA 3.0, via Wikimedia Commons

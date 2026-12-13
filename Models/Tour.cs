@@ -26,6 +26,10 @@ public abstract class Tour
         Reviews.Count == 0 ? 0 : Reviews.Average(r => r.Rating);
 
     public int TotalDurationMinutes => Stops.Sum(s => s.DurationMinutes);
+    public string? CoverImageUrl => Stops
+    .OrderBy(s => s.Order)
+    .Select(s => s.Place?.ImageUrl)
+    .FirstOrDefault(url => !string.IsNullOrWhiteSpace(url));
     public double TotalDistanceKm
     {
         get

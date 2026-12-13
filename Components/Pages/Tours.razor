@@ -18,6 +18,7 @@ else
         {
             <div class="col-md-6 mb-3">
                 <div class="card h-100 tour-card">
+                    <CoverImage Url="@t.CoverImageUrl" Alt="@t.Title" Height="180" CssClass="card-img-top" />
                     <div class="card-body">
                         <h5 class="card-title">@t.Title</h5>
                         <p class="card-text">@t.Description</p>
@@ -28,6 +29,7 @@ else
                             Рейтинг: @(t.Reviews.Count == 0 ? "нет отзывов" : t.AverageRating.ToString("0.0"))
                         </p>
                         <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
+                        <a href="tours/@t.Id/walk" class="btn btn-success ms-2">▶ Пройти</a>
                     </div>
                 </div>
             </div>

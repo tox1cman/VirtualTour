@@ -29,6 +29,7 @@ else
         {
             <div class="col-md-4 mb-3">
                 <div class="card h-100 tour-card">
+                    <CoverImage Url="@t.CoverImageUrl" Alt="@t.Title" Height="180" CssClass="card-img-top" />
                     <div class="card-body">
                         <h5 class="card-title">@t.Title</h5>
                         <p class="card-text">@t.Description</p>
@@ -43,7 +44,7 @@ else
         }
     </div>
 }
-
+<p class="text-muted small mt-4">Фотографии: Wikimedia Commons (авторы и лицензии указаны в README).</p>
 @code {
     private List<Tour>? tours;
 

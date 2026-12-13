@@ -1,0 +1,14 @@
+<img src="@(string.IsNullOrWhiteSpace(Url) ? Placeholder : Url)"
+     alt="@Alt"
+     class="@CssClass"
+     style="width:100%; height:@(Height)px; object-fit:cover;"
+     onerror="this.onerror=null;this.src='@Placeholder'" />
+
+@code {
+    private const string Placeholder = "images/placeholder.svg";
+
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string? Alt { get; set; }
+    [Parameter] public int Height { get; set; } = 180;
+    [Parameter] public string CssClass { get; set; } = "";
+}

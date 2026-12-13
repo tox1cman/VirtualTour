@@ -8,10 +8,10 @@ public static class SeedData
     {
         if (db.Tours.Any()) return;
 
-        var redSquare = new Place { Name = "Красная площадь", Description = "Главная площадь Москвы.", Latitude = 55.7539, Longitude = 37.6208, Category = PlaceCategory.Architecture };
-        var tretyakov = new Place { Name = "Третьяковская галерея", Description = "Крупнейший музей русского искусства.", Latitude = 55.7415, Longitude = 37.6208, Category = PlaceCategory.Museum };
-        var gorky = new Place { Name = "Парк Горького", Description = "Центральный парк культуры и отдыха.", Latitude = 55.7312, Longitude = 37.6014, Category = PlaceCategory.Park };
-        var vorobyovy = new Place { Name = "Воробьёвы горы", Description = "Смотровая площадка с видом на город.", Latitude = 55.7099, Longitude = 37.5426, Category = PlaceCategory.Nature };
+        var redSquare = new Place { Name = "Красная площадь", Description = "Главная площадь Москвы.", Latitude = 55.7539, Longitude = 37.6208, Category = PlaceCategory.Architecture, ImageUrl = "images/places/red-square.jpg" };
+        var tretyakov = new Place { Name = "Третьяковская галерея", Description = "Крупнейший музей русского искусства.", Latitude = 55.7415, Longitude = 37.6208, Category = PlaceCategory.Museum, ImageUrl = "images/places/tretyakov.jpg" };
+        var gorky = new Place { Name = "Парк Горького", Description = "Центральный парк культуры и отдыха.", Latitude = 55.7312, Longitude = 37.6014, Category = PlaceCategory.Park, ImageUrl = "images/places/gorky-park.jpg" };
+        var vorobyovy = new Place { Name = "Воробьёвы горы", Description = "Смотровая площадка с видом на город.", Latitude = 55.7099, Longitude = 37.5426, Category = PlaceCategory.Nature, ImageUrl = "images/places/vorobyovy-gory.jpg" };
 
         var anna = new Guide { FullName = "Анна Смирнова", Bio = "Историк, 8 лет проводит экскурсии.", Languages = "Русский, English" };
         var ivan = new Guide { FullName = "Иван Петров", Bio = "Краевед и фотограф.", Languages = "Русский" };

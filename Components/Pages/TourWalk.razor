@@ -1,0 +1,131 @@
+@page "/tours/{Id:int}/walk"
+@using VirtualTour.Data
+@using VirtualTour.Models
+@inject ITourService TourService
+
+<PageTitle>Прохождение: @(tour?.Title ?? "тур")</PageTitle>
+
+@if (!loaded)
+{
+    <p>Загрузка...</p>
+}
+else if (tour is null || stops.Count == 0)
+{
+    <p>Тур не найден или в нём нет остановок.</p>
+    <a href="tours">← К списку туров</a>
+}
+else if (finished)
+{
+    <div class="text-center py-5">
+        <div style="font-size: 4rem;">🎉</div>
+        <h1>Тур пройден!</h1>
+        <p class="lead">
+            «@tour.Title»: @stops.Count остановок, @tour.TotalDurationMinutes мин,
+            @tour.TotalDistanceKm.ToString("0.0") км
+        </p>
+        <a href="tours/@tour.Id#reviews" class="btn btn-primary me-2">Оставить отзыв</a>
+        <button class="btn btn-outline-secondary" @onclick="Restart">Пройти заново</button>
+    </div>
+}
+else
+{
+    var stop = stops[current];
+
+    <h2>@tour.Title</h2>
+
+    <div class="progress mb-3" style="height: 12px;">
+        <div class="progress-bar bg-success" style="width: @((current + 1) * 100 / stops.Count)%"></div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <MapView Points="mapPoints" ActiveIndex="current" Height="450" />
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <CoverImage Url="@stop.Place?.ImageUrl" Alt="@stop.Place?.Name" Height="200" CssClass="rounded mb-3" />
+                    <div class="text-muted">Остановка @(current + 1) из @stops.Count</div>
+                    <h3>@stop.Place?.Name</h3>
+                    <p>@stop.Place?.Description</p>
+                    <p class="text-muted">
+                        ⏱ @stop.DurationMinutes мин
+                        @if (current > 0)
+                        {
+                            <span>· @DistanceFromPrevious(current).ToString("0.0") км от предыдущей остановки</span>
+                        }
+                    </p>
+
+                    <div class="d-flex justify-content-between">
+                        <button class="btn btn-outline-secondary" disabled="@(current == 0)" @onclick="Previous">← Назад</button>
+                        <button class="btn btn-primary" @onclick="Next">@(current == stops.Count - 1 ? "Завершить тур" : "Далее →")</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="list-group">
+                @for (int i = 0; i < stops.Count; i++)
+                {
+                    var index = i;
+                    <button class="list-group-item list-group-item-action @(index == current ? "active" : "")"
+                            @onclick="() => GoTo(index)">
+                        @(index + 1). @stops[index].Place?.Name
+                        @if (index < current)
+                        {
+                            <span class="float-end">✓</span>
+                        }
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private Tour? tour;
+    private List<TourStop> stops = new();
+    private List<MapPoint> mapPoints = new();
+    private bool loaded;
+    private bool finished;
+    private int current;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        tour = await TourService.GetTourAsync(Id);
+        stops = tour?.Stops.Where(s => s.Place != null).ToList() ?? new();
+        mapPoints = stops
+            .Select(s => new MapPoint(s.Place!.Name, s.Place.Latitude, s.Place.Longitude))
+            .ToList();
+
+        current = 0;
+        finished = false;
+        loaded = true;
+    }
+
+    private void Next()
+    {
+        if (current < stops.Count - 1)
+            current++;
+        else
+            finished = true;
+    }
+
+    private void Previous()
+    {
+        if (current > 0) current--;
+    }
+
+    private void GoTo(int index) => current = index;
+
+    private void Restart()
+    {
+        current = 0;
+        finished = false;
+    }
+
+    private double DistanceFromPrevious(int index) =>
+        stops[index - 1].Place!.DistanceTo(stops[index].Place!);
+}
