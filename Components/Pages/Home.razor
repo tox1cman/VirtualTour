@@ -5,60 +5,101 @@
 
 <PageTitle>Виртуальный тур</PageTitle>
 
-<div class="hero rounded p-5 mb-4 text-white">
-    <h1 class="display-5 fw-bold">Виртуальный тур</h1>
-    <p class="lead">Открывайте интересные места, создавайте свои маршруты и делитесь впечатлениями.</p>
+<div class="hero p-5 mb-4 text-white">
+    <h1 class="display-5 fw-bold text-white">Виртуальный тур</h1>
+    <p class="lead mb-4">Открывайте интересные места, создавайте свои маршруты и делитесь впечатлениями.</p>
     <a href="tours" class="btn btn-light btn-lg me-2">Смотреть туры</a>
     <a href="planner" class="btn btn-outline-light btn-lg">Создать тур</a>
 </div>
 
-<h3 class="mb-3">Лучшие туры</h3>
-
-@if (tours is null)
+@if (!loaded)
 {
     <p>Загрузка...</p>
 }
-else if (tours.Count == 0)
-{
-    <p class="text-muted">Туров пока нет. Создайте первый в планировщике.</p>
-}
 else
 {
-    <div class="row">
-        @foreach (var t in tours)
-        {
-            <div class="col-md-4 mb-3">
-                <div class="card h-100 tour-card">
-                    <CoverImage Url="@t.CoverImageUrl" Alt="@t.Title" Height="180" CssClass="card-img-top" />
-                    <div class="card-body">
-                        <h5 class="card-title">@t.Title</h5>
-                        <p class="card-text">@t.Description</p>
-                        <p class="text-muted mb-3">
-                            @if (t.Reviews.Count == 0)
-                            {
-                                <span>Рейтинг: нет отзывов</span>
-                            }
-                            else
-                            {
-                                <StarRating Value="t.AverageRating" />
-                                <span>@t.AverageRating.ToString("0.0") (@t.Reviews.Count)</span>
-                            }
-                            · @t.Stops.Count остановок
-                        </p>
-                        <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
-                    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card">
+                <div class="stat-icon">🗺️</div>
+                <div>
+                    <div class="stat-value">@toursCount</div>
+                    <div class="stat-label">Туров</div>
                 </div>
             </div>
-        }
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card">
+                <div class="stat-icon">📍</div>
+                <div>
+                    <div class="stat-value">@placesCount</div>
+                    <div class="stat-label">Мест</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card">
+                <div class="stat-icon">💬</div>
+                <div>
+                    <div class="stat-value">@reviewsCount</div>
+                    <div class="stat-label">Отзывов</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card">
+                <div class="stat-icon">⭐</div>
+                <div>
+                    <div class="stat-value">@(reviewsCount == 0 ? "—" : avgRating.ToString("0.0"))</div>
+                    <div class="stat-label">Средняя оценка</div>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="mb-0">Лучшие туры</h3>
+        <a href="tours">Все туры →</a>
+    </div>
+
+    @if (top.Count == 0)
+    {
+        <p class="text-muted">Туров пока нет. Создайте первый в планировщике.</p>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var t in top)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <TourCard Item="t" />
+                </div>
+            }
+        </div>
+    }
 }
-<p class="text-muted small mt-4">Фотографии: Wikimedia Commons (авторы и лицензии указаны в README).</p>
+
 @code {
-    private List<Tour>? tours;
+    private bool loaded;
+    private int toursCount;
+    private int placesCount;
+    private int reviewsCount;
+    private double avgRating;
+    private List<Tour> top = new();
 
     protected override async Task OnInitializedAsync()
     {
         var all = await TourService.GetToursAsync();
-        tours = all.OrderByDescending(t => t.AverageRating).Take(3).ToList();
+        var places = await TourService.GetPlacesAsync();
+
+        toursCount = all.Count;
+        placesCount = places.Count;
+
+        var reviews = all.SelectMany(t => t.Reviews).ToList();
+        reviewsCount = reviews.Count;
+        avgRating = reviews.Count == 0 ? 0 : reviews.Average(r => r.Rating);
+
+        top = all.OrderByDescending(t => t.AverageRating).ThenBy(t => t.Title).Take(3).ToList();
+        loaded = true;
     }
 }

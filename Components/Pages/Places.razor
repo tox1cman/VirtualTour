@@ -31,7 +31,7 @@ else
                 <div class="card h-100 tour-card">
                     <CoverImage Url="@p.ImageUrl" Alt="@p.Name" Height="180" CssClass="card-img-top" />
                     <div class="card-body">
-                        <span class="badge bg-secondary mb-2">@CategoryName(p.Category)</span>
+                        <span class="pill pill-cat mb-2">@p.Category.ToEmoji() @CategoryName(p.Category)</span>
                         <h5 class="card-title">@p.Name</h5>
                         <p class="card-text">@p.Description</p>
 

@@ -15,29 +15,33 @@ else
 {
     var list = Filtered;
 
-    <div class="row g-2 mb-3">
-        <div class="col-md-5">
-            <input class="form-control"
-                   placeholder="🔍 Поиск по названию, описанию или гиду"
-                   @bind="search" @bind:event="oninput" />
-        </div>
-        <div class="col-md-3">
-            <select class="form-select" @bind="typeFilter">
-                <option value="">Все типы</option>
-                @foreach (var type in types)
-                {
-                    <option value="@type">@type</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-4">
-            <select class="form-select" @bind="sort">
-                <option value="rating">Сначала с высоким рейтингом</option>
-                <option value="priceAsc">Сначала дешёвые</option>
-                <option value="priceDesc">Сначала дорогие</option>
-                <option value="duration">Сначала короткие</option>
-                <option value="title">По названию</option>
-            </select>
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input class="form-control"
+                           placeholder="🔍 Поиск по названию, описанию или гиду"
+                           @bind="search" @bind:event="oninput" />
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" @bind="typeFilter">
+                        <option value="">Все типы</option>
+                        @foreach (var type in types)
+                        {
+                            <option value="@type">@type</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <select class="form-select" @bind="sort">
+                        <option value="rating">Сначала с высоким рейтингом</option>
+                        <option value="priceAsc">Сначала дешёвые</option>
+                        <option value="priceDesc">Сначала дорогие</option>
+                        <option value="duration">Сначала короткие</option>
+                        <option value="title">По названию</option>
+                    </select>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -58,30 +62,8 @@ else
         <div class="row">
             @foreach (var t in list)
             {
-                <div class="col-md-6 col-lg-4 mb-3">
-                    <div class="card h-100 tour-card">
-                        <CoverImage Url="@t.CoverImageUrl" Alt="@t.Title" Height="180" CssClass="card-img-top" />
-                        <div class="card-body">
-                            <h5 class="card-title">@t.Title</h5>
-                            <p class="card-text">@t.Description</p>
-                            <p class="text-muted">
-                                @t.TypeName, @t.CalculatePrice().ToString("N0") ₽<br />
-                                Гид: @t.Guide?.FullName<br />
-                                Остановок: @t.Stops.Count, @t.TotalDurationMinutes мин, @t.TotalDistanceKm.ToString("0.0") км<br />
-                                @if (t.Reviews.Count == 0)
-                                {
-                                    <span>Рейтинг: нет отзывов</span>
-                                }
-                                else
-                                {
-                                    <StarRating Value="t.AverageRating" />
-                                    <span>@t.AverageRating.ToString("0.0") (@t.Reviews.Count)</span>
-                                }
-                            </p>
-                            <a href="tours/@t.Id" class="btn btn-primary">Подробнее</a>
-                            <a href="tours/@t.Id/walk" class="btn btn-success ms-2">▶ Пройти</a>
-                        </div>
-                    </div>
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <TourCard Item="t" />
                 </div>
             }
         </div>

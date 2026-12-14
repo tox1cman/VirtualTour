@@ -1,0 +1,45 @@
+@using VirtualTour.Models
+
+<div class="card h-100 tour-card">
+    <div class="card-img-wrap">
+        <CoverImage Url="@Item.CoverImageUrl" Alt="@Item.Title" Height="190" CssClass="card-img-top" />
+        <span class="pill pill-@(Item.Variant.ToString().ToLowerInvariant()) card-badge">@Item.TypeName</span>
+    </div>
+
+    <div class="card-body d-flex flex-column">
+        <h5 class="card-title mb-1">@Item.Title</h5>
+
+        <div class="mb-2 small">
+            @if (Item.Reviews.Count == 0)
+            {
+                <span class="text-muted">Пока нет отзывов</span>
+            }
+            else
+            {
+                <StarRating Value="Item.AverageRating" />
+                <span class="text-muted">@Item.AverageRating.ToString("0.0") (@Item.Reviews.Count)</span>
+            }
+        </div>
+
+        <p class="card-text text-muted">@Item.Description</p>
+
+        <div class="meta-row mb-2">
+            <span>⏱ @Item.TotalDurationMinutes мин</span>
+            <span>📏 @Item.TotalDistanceKm.ToString("0.0") км</span>
+            <span>📍 @Item.Stops.Count ост.</span>
+        </div>
+        <div class="text-muted small mb-3">Гид: @Item.Guide?.FullName</div>
+
+        <div class="mt-auto d-flex align-items-center justify-content-between">
+            <span class="price">@Item.CalculatePrice().ToString("N0") ₽</span>
+            <div>
+                <a href="tours/@Item.Id" class="btn btn-outline-primary btn-sm">Подробнее</a>
+                <a href="tours/@Item.Id/walk" class="btn btn-primary btn-sm ms-1">▶ Пройти</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Tour Item { get; set; } = null!;
+}

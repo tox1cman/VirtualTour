@@ -1,16 +1,19 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<NavMenu />
 
-    <main>
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+<main class="app-main">
+    <div class="container app-container py-4">
+        @Body
+    </div>
+</main>
+
+<footer class="app-footer">
+    <div class="container app-container">
+        Виртуальный тур · итоговый проект по ООП ·
+        Фотографии: Wikimedia Commons (авторы и лицензии указаны в README)
+    </div>
+</footer>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
